@@ -1,0 +1,18 @@
+# Local environment & secrets
+.venv/
+.env
+
+# Local task notes
+problem statement.txt
+
+# Downloaded weights (use scripts/fetch_models.py)
+models/
+
+# Ephemeral / generated files
+data/uploads/
+out/
+server.log
+.pytest_cache/
+__pycache__/
+*.pyc
+*.part

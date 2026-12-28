@@ -1,0 +1,11 @@
+# Normalise text files to LF in the repository; keep Windows launchers CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=lf
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.woff2 binary
+*.pkl binary
