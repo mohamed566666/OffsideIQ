@@ -1,0 +1,81 @@
+name: Bug report
+description: Report something that is broken or produces an incorrect result.
+title: "fix: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve OffsideIQ. Please remove personal or sensitive information from screenshots and logs before submitting.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: A clear and concise description of the problem.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Detection / player or ball identification
+        - Camera calibration
+        - Offside decision or offside line control
+        - Review studio interface
+        - Demo scenarios
+        - API / tooling / documentation
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: How can the problem be reproduced?
+      placeholder: |
+        1. Open ...
+        2. Upload / select ...
+        3. Click ...
+        4. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: |
+        - OS: Windows 11 / Ubuntu 24.04 / macOS ...
+        - Python: 3.11.x
+        - Browser: Chrome 131 / Brave ...
+        - Device: CPU / GPU
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots or logs
+      description: Drag screenshots here or paste relevant terminal output. Do not include sensitive data.
+      render: shell
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Pre-submission checks
+      options:
+        - label: I searched existing issues and this problem has not been reported yet.
+          required: true
+        - label: I understand that OffsideIQ is an analysis aid and not an official VAR system.
+          required: true
