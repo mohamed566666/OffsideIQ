@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use OffsideIQ in research, teaching or content, please cite it as below."
+title: "OffsideIQ: AI-assisted offside review from a single football photo"
+type: software
+authors:
+  - family-names: "Gamal"
+    given-names: "Mohamed"
+version: "1.0.0"
+date-released: "2026-12-29"
+license: "AGPL-3.0-only"
+repository-code: "https://github.com/mohamed566666/OffsideIQ"
+url: "https://github.com/mohamed566666/OffsideIQ"
+keywords:
+  - football
+  - soccer
+  - offside
+  - computer-vision
+  - homography
+  - camera-calibration
+  - law-11
+  - uncertainty-quantification
+abstract: >-
+  OffsideIQ is a local web application that turns a single football photo into a
+  perspective-correct offside line, a Law 11 verdict and a Monte Carlo
+  uncertainty band. It combines football-tuned object detection, PnLCalib camera
+  calibration, pitch-space geometry and an interactive review studio.
