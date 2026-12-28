@@ -1,0 +1,34 @@
+[
+  {
+    "slug": "clear-offside",
+    "file": "data/demos/clear-offside.jpg",
+    "title": "Clear offside",
+    "kicker": "Offside",
+    "blurb": "A red runner has strayed well beyond the second-last defender as the pass is played.",
+    "credit": "Demo frame: Football pitch detection dataset (CC BY 4.0 annotations) · DFL Bundesliga Data Shootout"
+  },
+  {
+    "slug": "onside-run",
+    "file": "data/demos/onside-run.jpg",
+    "title": "Onside run",
+    "kicker": "Onside",
+    "blurb": "The attacker times the run and stays comfortably behind the second-last defender.",
+    "credit": "Demo frame: Football pitch detection dataset (CC BY 4.0 annotations) · DFL Bundesliga Data Shootout"
+  },
+  {
+    "slug": "too-close",
+    "file": "data/demos/too-close.jpg",
+    "title": "Too close to call",
+    "kicker": "Tight call",
+    "blurb": "Attacker and defender are almost level — inside the measurement uncertainty band.",
+    "credit": "Demo frame: Football pitch detection dataset (CC BY 4.0 annotations) · DFL Bundesliga Data Shootout"
+  },
+  {
+    "slug": "wide-offside",
+    "file": "data/demos/wide-offside.jpg",
+    "title": "Offside from wide",
+    "kicker": "Offside",
+    "blurb": "A diagonal ball into the box catches a red forward beyond the white back line.",
+    "credit": "Demo frame: Football pitch detection dataset (CC BY 4.0 annotations) · DFL Bundesliga Data Shootout"
+  }
+]

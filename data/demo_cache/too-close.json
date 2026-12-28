@@ -1,0 +1,17 @@
+{
+ "slug": "too-close",
+ "title": "Too close to call",
+ "verdict": "too_close",
+ "margin_cm": 23.2,
+ "tolerance_cm": 62.7,
+ "confidence": null,
+ "p_beyond": 0.73,
+ "leaning": "offside",
+ "leaning_probability": 0.73,
+ "attack_dir": -1,
+ "calibration": {
+  "source": "pnlcalib",
+  "status": "ok",
+  "line_score": 1.21
+ }
+}

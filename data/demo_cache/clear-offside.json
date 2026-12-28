@@ -1,0 +1,17 @@
+{
+ "slug": "clear-offside",
+ "title": "Clear offside",
+ "verdict": "offside",
+ "margin_cm": 171.4,
+ "tolerance_cm": 71.2,
+ "confidence": 1.0,
+ "p_beyond": 1.0,
+ "leaning": null,
+ "leaning_probability": null,
+ "attack_dir": 1,
+ "calibration": {
+  "source": "pnlcalib",
+  "status": "ok",
+  "line_score": 0.5
+ }
+}

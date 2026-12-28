@@ -1,0 +1,17 @@
+{
+ "slug": "wide-offside",
+ "title": "Offside from wide",
+ "verdict": "offside",
+ "margin_cm": 114.0,
+ "tolerance_cm": 77.3,
+ "confidence": 1.0,
+ "p_beyond": 1.0,
+ "leaning": null,
+ "leaning_probability": null,
+ "attack_dir": -1,
+ "calibration": {
+  "source": "pnlcalib",
+  "status": "ok",
+  "line_score": 0.5
+ }
+}
