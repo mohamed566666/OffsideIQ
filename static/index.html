@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07110d">
+  <meta name="description" content="OffsideIQ turns a single football photo into a perspective-correct offside decision, complete with the offside line, tactical view and honest uncertainty.">
+  <title>OffsideIQ — AI offside review from a single photo</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="mode-landing">
+
+<!-- ============================== TOP BAR ============================== -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#" id="brandLink" aria-label="OffsideIQ home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 36 36" width="34" height="34"><rect width="36" height="36" rx="9" fill="#ccff4d"/><path d="M9 27 27 9" stroke="#07110d" stroke-width="3.3" stroke-linecap="round"/><path d="M9.5 10v9.5M14 8v6.5" stroke="#07110d" stroke-width="2.4" stroke-linecap="round" opacity=".45"/><circle cx="26.3" cy="26.2" r="3.1" fill="#07110d"/></svg>
+      </span>
+      <span class="brand-name">OFFSIDE<span>IQ</span></span>
+    </a>
+    <nav class="top-nav landing-only" aria-label="Primary">
+      <a href="#how">How it works</a>
+      <a href="#demos">Demo calls</a>
+      <a href="#features">Inside the model</a>
+    </nav>
+    <div class="top-actions">
+      <span class="local-pill" title="Photos are processed on this computer and are not uploaded to any cloud service."><i></i> Local &amp; private</span>
+      <button class="btn btn-primary btn-sm landing-only" id="navUploadBtn" type="button">Analyze photo</button>
+      <button class="btn btn-glass btn-sm workspace-only" id="newPhotoBtn" type="button" aria-label="Start a new photo review" title="New photo">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span class="btn-label">New photo</span>
+      </button>
+      <button class="btn btn-primary btn-sm workspace-only" id="exportBtn" type="button" aria-label="Download annotated PNG" title="Download PNG">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M4 19h16"/></svg>
+        <span class="btn-label">Download PNG</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- ============================== LANDING ============================== -->
+<section id="landingView" class="landing-view">
+
+  <div class="hero container">
+    <div class="hero-copy">
+      <div class="eyebrow"><span></span> LAW 11 · COMPUTER VISION</div>
+      <h1>See the pass.<br><em>Draw the line.</em><br>Make the call.</h1>
+      <p class="lead">Upload one football photo. OffsideIQ finds the players and ball, solves the pitch geometry, draws the offside line in true perspective and tells you if the attacker is offside — or too close to call.</p>
+      <div class="hero-cta">
+        <button class="btn btn-primary btn-lg" id="heroUploadBtn" type="button">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+          Analyze a photo
+        </button>
+        <a class="btn btn-glass btn-lg" href="#demos">Explore demo calls
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></svg>
+        </a>
+      </div>
+      <div class="hero-meta">
+        <span>JPG · PNG · WEBP</span><i></i><span>Runs on your machine</span><i></i><span>No sign-up</span>
+      </div>
+    </div>
+
+    <div class="hero-visual" aria-hidden="true">
+      <div class="hero-orbit orbit-a"></div>
+      <div class="hero-orbit orbit-b"></div>
+      <div class="hero-frame-back"></div>
+      <div class="hero-frame">
+        <img src="/static/img/hero-demo.jpg" alt="" id="heroImage">
+        <div class="hero-frame-shade"></div>
+        <div class="hero-frame-top">
+          <span class="live-chip"><i></i> AI REVIEW</span>
+        </div>
+        <div class="hero-frame-caption">Tactical camera · Demo scenario</div>
+      </div>
+      <div class="float-card float-verdict">
+        <span class="fc-kicker">VERDICT</span>
+        <strong>OFFSIDE</strong>
+        <span class="fc-sub">+1.71 m beyond the line</span>
+        <div class="fc-bar"><span style="width:100%"></span></div>
+        <small>Model agreement · 100%</small>
+      </div>
+      <div class="float-card float-model">
+        <div class="ring"><span>200</span></div>
+        <div><span class="fc-kicker">MONTE CARLO REPLAYS</span><strong>Uncertainty measured</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload strip -->
+  <div class="upload-strip container">
+    <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Upload a football photo by clicking or dropping a file">
+      <div class="drop-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+      </div>
+      <div class="drop-copy">
+        <strong>Drop a football photo here</strong>
+        <span>or click to browse · paste from clipboard</span>
+      </div>
+      <span class="btn btn-lime btn-sm drop-btn">Choose photo</span>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/bmp" hidden>
+    </div>
+  </div>
+
+  <!-- Demo gallery -->
+  <section class="section container" id="demos">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow"><span></span> DEMO SCENARIOS</div>
+        <h2>Real tactical frames.<br><em>Three different calls.</em></h2>
+      </div>
+      <p>Every scenario below is already analysed. Open one to explore the offside line, switch attackers and defenders, or recalibrate the camera yourself.</p>
+    </div>
+    <div class="demo-grid" id="demoGrid">
+      <!-- populated by app.js -->
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="section container" id="how">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow"><span></span> HOW IT WORKS</div>
+        <h2>From pixels to a<br><em>Law 11 verdict.</em></h2>
+      </div>
+      <p>Four transparent stages. No black box and no magic number: each step leaves evidence you can inspect and override.</p>
+    </div>
+    <div class="steps-grid">
+      <article class="step-card">
+        <div class="step-top"><span class="step-num">01</span><span class="step-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="6" r="2.6"/><path d="M5 20v-5.5a4 4 0 0 1 4-4h0a4 4 0 0 1 4 4V20M15.5 20v-4M16.5 13.8a2.2 2.2 0 1 1 3.2 2l-1.9 1.4"/></svg></span></div>
+        <h3>Detect</h3>
+        <p>A football-tuned YOLO11 model finds every player and goalkeeper, plus the ball, in a single pass.</p>
+        <span class="step-tag">YOLO11 · football weights</span>
+      </article>
+      <article class="step-card">
+        <div class="step-top"><span class="step-num">02</span><span class="step-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18M3 7.5h5.5v9H3M21 7.5h-5.5v9H21"/></svg></span></div>
+        <h3>Read the pitch</h3>
+        <p>PnLCalib locates pitch markings and solves the camera. A painted-line check verifies that projected lines sit on the real paint.</p>
+        <span class="step-tag">PnLCalib · 32 landmarks</span>
+      </article>
+      <article class="step-card">
+        <div class="step-top"><span class="step-num">03</span><span class="step-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 20 4M14 4h6v6M4 12l8 8M7 9l8 8"/></svg></span></div>
+        <h3>Draw the line</h3>
+        <p>A homography maps the grass plane to metres. The governing line is projected through the second-last opponent, the ball — or the halfway line.</p>
+        <span class="step-tag">Homography · 105 × 68 m</span>
+      </article>
+      <article class="step-card">
+        <div class="step-top"><span class="step-num">04</span><span class="step-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3.2"/></svg></span></div>
+        <h3>Apply Law 11</h3>
+        <p>200 Monte Carlo replays jitter landmarks, boxes and body extent. Clear margins get a call; tight ones become “too close to call”.</p>
+        <span class="step-tag">Uncertainty · ±2σ band</span>
+      </article>
+    </div>
+  </section>
+
+  <!-- Features bento -->
+  <section class="section container" id="features">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow"><span></span> INSIDE THE MODEL</div>
+        <h2>Built for the<br><em>tight calls.</em></h2>
+      </div>
+      <p>Offside is a geometry problem before it is a judgement call. OffsideIQ shows its working at every step.</p>
+    </div>
+    <div class="bento">
+      <article class="bento-card bento-wide">
+        <div class="bento-copy">
+          <span class="mini-kicker">PERSPECTIVE, SOLVED</span>
+          <h3>One line. True to the pitch.</h3>
+          <p>The painted lines of a football pitch are a calibration grid. PnLCalib turns them into a full camera solve, so the offside line runs parallel to the goal line in the real world — not just across your screen.</p>
+          <ul class="tick-list">
+            <li>Second-last opponent, goalkeeper included</li>
+            <li>Ball line and halfway line applied automatically</li>
+            <li>Painted-line agreement check catches bad fits</li>
+          </ul>
+        </div>
+        <div class="bento-art perspective-art" aria-hidden="true">
+          <div class="art-pitch">
+            <span class="art-line l1"></span><span class="art-line l2"></span><span class="art-line l3"></span>
+            <span class="art-box b1"></span><span class="art-box b2"></span><span class="art-circle"></span>
+            <span class="art-offside"></span>
+            <span class="art-dot d1"></span><span class="art-dot d2"></span><span class="art-dot d3"></span><span class="art-dot d4"></span>
+            <span class="art-tag">OFFSIDE LINE</span>
+            <span class="art-tag tag-src">SECOND-LAST DEFENDER</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="bento-card">
+        <span class="mini-kicker">HONEST BY DESIGN</span>
+        <h3>Confident, not overconfident.</h3>
+        <p>Some photos simply cannot settle a call. We replay the decision 200 times with realistic landmark, box and body-extent noise. If the margin falls inside the uncertainty band, the verdict is <strong>too close to call</strong>.</p>
+        <div class="gauge-art" aria-hidden="true">
+          <div class="gauge-labels"><span>Onside</span><span>Band</span><span>Offside</span></div>
+          <div class="gauge-track"><i class="zone ons"></i><i class="zone band"></i><i class="zone off"></i><b class="gauge-marker"></b></div>
+          <div class="gauge-note">real margin vs. measurement uncertainty</div>
+        </div>
+      </article>
+
+      <article class="bento-card">
+        <span class="mini-kicker">YOU HAVE THE FINAL WORD</span>
+        <h3>Click. Correct. Recalculate.</h3>
+        <p>Auto-pick got the wrong attacker? Click the right one. Defender misread? Override the second-last opponent. Camera slightly off? Drag the pitch landmarks until the lines snap onto the paint.</p>
+        <div class="chip-row">
+          <span class="mini-chip"><i class="dot red"></i> Pick attacker</span>
+          <span class="mini-chip"><i class="dot cyan"></i> Override defender</span>
+          <span class="mini-chip"><i class="dot lime"></i> Edit landmarks</span>
+        </div>
+      </article>
+
+      <article class="bento-card bento-dark">
+        <span class="mini-kicker">PRIVATE BY DEFAULT</span>
+        <h3>Your photo never leaves this machine.</h3>
+        <p>Models run locally. Uploads are processed in memory, written only to a temporary folder and cleared when the app restarts. No accounts, no cloud, no tracking.</p>
+        <div class="privacy-visual" aria-hidden="true">
+          <div class="pv-lock"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10M12 14.5v2"/></svg></div>
+          <div class="pv-lines"><span></span><span></span><span></span></div>
+          <span class="pv-badge">100% LOCAL</span>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="container">
+    <div class="cta-band">
+      <div class="cta-glow"></div>
+      <div class="cta-copy">
+        <div class="eyebrow light"><span></span> YOUR TURN</div>
+        <h2>Got a photo?<br><em>Make the call.</em></h2>
+      </div>
+      <div class="cta-actions">
+        <button class="btn btn-dark btn-lg" id="ctaUploadBtn" type="button">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+          Upload a football photo
+        </button>
+        <span>Free · Local · Works offline after setup</span>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ============================== WORKSPACE ============================== -->
+<section id="workspaceView" class="workspace-view" hidden>
+  <div class="workspace-head container-wide">
+    <div class="crumbs">
+      <button class="crumb-back" id="backHomeBtn" type="button" aria-label="Back to home">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Home
+      </button>
+      <span class="crumb-sep">/</span>
+      <span class="crumb-current">Review</span>
+      <span class="crumb-sep">/</span>
+      <span class="crumb-title" id="reviewTitle">Photo review</span>
+    </div>
+    <div class="workspace-badges">
+      <span class="status-chip" id="sourceChip">—</span>
+      <span class="status-chip muted" id="imageSizeChip">—</span>
+    </div>
+  </div>
+
+  <div class="workspace-grid container-wide">
+    <!-- Viewer -->
+    <section class="viewer-card" aria-label="Photo review viewer">
+      <div class="viewer-toolbar">
+        <div class="segmented" id="modeSwitch" role="tablist" aria-label="Workspace mode">
+          <button type="button" class="seg-btn active" data-mode="review" role="tab" aria-selected="true">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>
+            Review
+          </button>
+          <button type="button" class="seg-btn" data-mode="calibrate" role="tab" aria-selected="false">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>
+            Calibration
+          </button>
+        </div>
+        <div class="viewer-tools-right">
+          <div class="pick-wrap" id="pickWrap">
+            <span class="pick-label">Click photo to pick</span>
+            <div class="segmented dark small" id="pickSwitch">
+              <button type="button" class="seg-btn active" data-pick="attacker">Attacker</button>
+              <button type="button" class="seg-btn" data-pick="defender">Defender</button>
+            </div>
+          </div>
+          <div class="zoom-tools" id="zoomTools" aria-label="Zoom controls">
+            <button type="button" class="icon-btn" id="zoomOutBtn" aria-label="Zoom out"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+            <span class="zoom-value" id="zoomValue">100%</span>
+            <button type="button" class="icon-btn" id="zoomInBtn" aria-label="Zoom in"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+            <button type="button" class="icon-btn" id="zoomResetBtn" aria-label="Reset zoom"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v4h4"/></svg></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="viewer-body">
+        <div class="canvas-scroll" id="canvasScroll">
+          <div class="canvas-holder" id="canvasHolder">
+            <canvas id="reviewCanvas" aria-label="Football photo with offside analysis overlay"></canvas>
+          </div>
+        </div>
+        <div class="viewer-hint" id="viewerHint">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18v-6l-2 1M14 9.5a2 2 0 1 1 3.8 1c-.5 1-1.8 1.5-2.3 2.5h2.7"/></svg>
+          <span id="viewerHintText">Click any player to change the attacker</span>
+        </div>
+        <div class="rerun-overlay" id="rerunOverlay" hidden><span class="spinner"></span><span>Recalculating…</span></div>
+        <div class="calib-banner" id="calibBanner" hidden></div>
+        <div class="viewer-empty" id="viewerEmpty" hidden>
+          <div class="empty-icon"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg></div>
+          <strong>Calibration needs your eye</strong>
+          <span>Use the Calibration tab to drag or add pitch landmarks until the projected lines sit on the painted ones.</span>
+          <button class="btn btn-primary btn-sm" type="button" data-action="open-calibration">Open calibration</button>
+        </div>
+      </div>
+
+      <div class="viewer-footer">
+        <div class="layer-chips" id="layerChips" role="group" aria-label="Overlay layers and legend">
+          <!-- populated by app.js -->
+        </div>
+        <span class="viewer-scale">105 × 68 m pitch · perspective-corrected</span>
+      </div>
+    </section>
+
+    <!-- Side panel -->
+    <aside class="side-panel" aria-label="Decision and controls">
+      <section class="verdict-card" id="verdictCard" aria-live="polite"></section>
+
+      <div id="reviewPanel" class="side-stack">
+        <section class="side-card" id="controlsCard">
+          <div class="side-card-head">
+            <h3>Review setup</h3>
+            <button class="link-btn subtle" id="resetAllBtn" type="button" hidden>
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v4h4"/></svg>
+              Reset all
+            </button>
+          </div>
+          <div id="controlsBody"></div>
+        </section>
+
+        <section class="side-card topdown-card">
+          <div class="side-card-head">
+            <div>
+              <h3>Tactical view</h3>
+              <p class="side-sub">Pitch plane · metres</p>
+            </div>
+            <div class="mini-legend" aria-hidden="true">
+              <span><i class="lg-dot cyan"></i>Team A</span>
+              <span><i class="lg-dot pink"></i>Team B</span>
+              <span><i class="lg-ball"></i>Ball</span>
+            </div>
+          </div>
+          <div id="topdownWrap" class="topdown-wrap"></div>
+        </section>
+
+        <section class="side-card evidence-card">
+          <div class="side-card-head">
+            <h3>Why this call</h3>
+            <span class="side-tag" id="lawTag">Law 11</span>
+          </div>
+          <div id="evidenceBody"></div>
+        </section>
+      </div>
+
+      <div id="calibratePanel" class="side-stack" hidden>
+        <section class="side-card calib-card">
+          <div class="side-card-head">
+            <div>
+              <h3>Camera calibration</h3>
+              <p class="side-sub">Drag landmarks onto painted intersections</p>
+            </div>
+          </div>
+          <div id="calibSummary"></div>
+          <div class="calib-instructions">
+            <div class="ci-step"><span>1</span><p>Drag a numbered handle until the <b>projected cyan pitch lines</b> sit on the real painted lines.</p></div>
+            <div class="ci-step"><span>2</span><p>Need another reference point? Pick an inactive landmark from the list, then click its spot in the photo.</p></div>
+            <div class="ci-step"><span>3</span><p>At least <b>4 spread-out landmarks</b> are required. The verdict updates as soon as the solve succeeds.</p></div>
+          </div>
+          <div class="calib-actions">
+            <button class="btn btn-glass btn-sm" id="calibResetBtn" type="button" title="Return to the automatic pitch solve">Auto reset</button>
+            <button class="btn btn-glass btn-sm" id="calibClearBtn" type="button" title="Remove every landmark and start from scratch">Clear all</button>
+            <button class="btn btn-primary btn-sm" id="calibDoneBtn" type="button">Done · Review</button>
+          </div>
+        </section>
+        <section class="side-card landmark-card">
+          <div class="side-card-head">
+            <div>
+              <h3>Landmarks</h3>
+              <p class="side-sub"><span id="lmCount">0</span> of 32 active</p>
+            </div>
+            <button class="link-btn subtle" id="calibCancelPlacementBtn" type="button" hidden>Cancel placing</button>
+          </div>
+          <div class="landmark-list" id="landmarkList"></div>
+        </section>
+      </div>
+    </aside>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="container-wide footer-inner">
+    <div class="footer-brand">
+      <a class="brand small" href="#" id="footerBrandLink" aria-label="OffsideIQ home">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 36 36" width="28" height="28"><rect width="36" height="36" rx="9" fill="#ccff4d"/><path d="M9 27 27 9" stroke="#07110d" stroke-width="3.3" stroke-linecap="round"/><circle cx="26.3" cy="26.2" r="3.1" fill="#07110d"/></svg></span>
+        <span class="brand-name">OFFSIDE<span>IQ</span></span>
+      </a>
+      <p>Perspective-aware offside analysis from a single photo. Built with PnLCalib, YOLO11 and Law 11.</p>
+    </div>
+    <div class="footer-col">
+      <strong>Good to know</strong>
+      <p>OffsideIQ is an analysis and education tool, not an official VAR system. Tight calls are reported as <em>too close to call</em> instead of being guessed. Final decisions rest with match officials.</p>
+    </div>
+    <div class="footer-col">
+      <strong>Credits &amp; licences</strong>
+      <p>PnLCalib (GPL-2.0+ code, CC BY 4.0 weights) · martinjolif football YOLO models (AGPL-3.0) · Roboflow Sports (MIT) · demo frames from the public football pitch detection dataset. See README for full notices.</p>
+    </div>
+  </div>
+  <div class="container-wide footer-base">
+    <span>© 2026 OffsideIQ · Local-first AI</span>
+    <span>Made for the beautiful game.</span>
+  </div>
+</footer>
+
+<!-- ============================== PROCESSING OVERLAY ============================== -->
+<div id="processingOverlay" class="processing-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="processingTitle">
+  <div class="processing-card">
+    <div class="processing-head">
+      <div>
+        <div class="eyebrow"><span></span> OFFSIDEIQ VISION PIPELINE</div>
+        <h2 id="processingTitle">Reading the play…</h2>
+      </div>
+      <span class="processing-time" id="processingTime">0.0s</span>
+    </div>
+    <div class="processing-body">
+      <div class="scan-preview" id="scanPreview">
+        <img id="processingImage" alt="Photo being analysed">
+        <div class="scan-grid"></div>
+        <div class="scan-sweep"></div>
+        <span class="scan-box sb1"></span>
+        <span class="scan-box sb2"></span>
+        <span class="scan-box sb3"></span>
+        <span class="scan-tag st1">PLAYER</span>
+        <span class="scan-tag st2">BALL</span>
+        <span class="scan-tag st3">ATTACKER</span>
+      </div>
+      <div class="processing-steps" id="processingSteps"></div>
+    </div>
+    <div class="processing-progress"><span id="processingBar"></span></div>
+    <p class="processing-note" id="processingNote">First run loads the vision models — usually 15–25 seconds. Later photos take around 12 seconds.</p>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="/static/app.js" defer></script>
+</body>
+</html>
