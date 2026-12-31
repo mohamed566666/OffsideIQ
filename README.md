@@ -87,7 +87,8 @@ Photo
   ├─► 2. Calibrate the camera
   │      PnLCalib (HRNet keypoint + line heatmaps) → camera matrix
   │      → pitch-to-image homography, verified by a painted-line check
-  │      Fallback: YOLO pitch-landmark model; final fallback: manual landmarks
+  │      Fallbacks: YOLO pitch-landmark model → paint-line geometry fit
+  │      (arcs + straight lines) → manual landmarks
   │
   ├─► 3. Teams & direction
   │      Shirt-colour clustering in Lab + goalkeeper assignment
@@ -125,7 +126,8 @@ Automatic calibration is attempted in this order:
 
 1. **PnLCalib** (camera from pitch keypoints + line heatmaps). Best cross-broadcast accuracy. Its camera solve is projected into 32 pitch landmarks, and the homography is accepted only if the projected pitch lines agree with the white paint in the photo.
 2. **YOLO pitch landmarks** (fallback model trained on the football pitch detection dataset) if PnLCalib fails or is unavailable.
-3. **Manual calibration** if both automatic attempts fail. Every detected landmark becomes a draggable numbered handle. You can drag handles, add inactive landmarks from the library, remove outliers, or clear everything and place four or more landmarks from scratch. Manual fits are accepted as user-confirmed, but the painted-line score is still shown as advice.
+3. **Paint-line geometry fit** (`geometric_calib.py`) for sparse/wide views where too few landmarks are visible for the learned models. It fits ellipses to the painted centre circle and penalty arcs, extracts straight painted lines (touchlines, halfway line, box edges), proposes correspondences to the known 105 × 68 m pitch spec, and refines the homography directly against the observed white paint using robust least-squares. This recovers a full perspective offside line even when only a handful of arcs/lines are on screen.
+4. **Manual calibration** if every automatic attempt fails. Every detected landmark becomes a draggable numbered handle. You can drag handles, add inactive landmarks from the library, remove outliers, or clear everything and place four or more landmarks from scratch. Manual fits are accepted as user-confirmed, but the painted-line score is still shown as advice.
 
 ---
 
@@ -184,7 +186,8 @@ OffsideIQ is deliberately transparent about what a single photo can and cannot t
 - **Auto-selected attacker is a heuristic.** With no click, OffsideIQ selects the attacker with the largest positive margin beyond the line, otherwise the player closest to the line. This is designed to surface the most offside-relevant situation, not to identify who the pass was intended for. Always click the actual receiver if you know it.
 - **Team split is heuristic.** Teams are clustered from torso colour; lighting, similar kits, or collisions can mis-assign a player. You can always pick the attacker and second-last defender manually.
 - **Body extent.** The law counts head, body and feet, not hands/arms. This engine projects the bottom-centre of each bounding box to the ground and models unseen body extent as ±0.2 m noise inside the Monte Carlo band. It does not perform 3D pose estimation. Very tight calls are therefore reported as *too close to call* rather than guessed.
-- **Ball detection.** If no ball is detected, the app says so, assumes the ball is not beyond the defender line, and widens its warnings. A dedicated ball model and a penalty-spot filter reduce false positives.
+- **Detection fusion & clean-up.** The football detector is fused with a generic COCO person detector when players are sparse, when no goalkeeper is classified or for amateur photos, so occluded keepers and crowded penalty-area players are recovered. Partial duplicate boxes (a torso box inside a full-player box) and low-confidence boxes that sit on painted white lines are dropped before team clustering and offside selection.
+- **Ball detection.** If no ball is detected, the app says so, assumes the ball is not beyond the defender line, and widens its warnings. A dedicated ball model, COCO sports-ball checks and a penalty-spot filter reduce false positives.
 - **Restarts and deflections.** Offside from throw-ins, goal kicks and corners is not applicable. Deflections, deliberate plays and interfering with an opponent are judgement calls outside the scope of a single-photo geometric check.
 - **Not an official VAR system.** Use it for analysis, learning, content and discussion. Final decisions belong to match officials.
 
@@ -200,11 +203,13 @@ All endpoints are local JSON unless noted. Interactive docs are at `/api/docs`.
 | `GET` | `/api/demos` | List demo scenarios with cached verdict summaries |
 | `POST` | `/api/demos/{slug}` | Load a cached demo session and return a full analysis payload. Body: optional analysis options |
 | `POST` | `/api/analyze` | Upload a photo (`multipart/form-data`, field `file`). Runs detection, calibration and analysis |
-| `POST` | `/api/sessions/{id}/analyze` | Re-run analysis on the cached session. Body: `{ "receiver_id": int|null, "defender_id": int|null, "direction": "auto"|"screen_left"|"screen_right", "restart": "open_play"|"goal_kick"|"throw_in"|"corner_kick", "line_shift_m": float }`. `line_shift_m` is an optional manual offside line nudge in metres along the attacking direction (positive = towards the opponents' goal, range ±3 m; the effective value is clamped to pitch bounds and echoed back in `options` and `law`). |
+| `POST` | `/api/sessions/{id}/analyze` | Re-run analysis on a cached or persisted session (loaded from disk on demand). Body: `{ "receiver_id": int|null, "defender_id": int|null, "direction": "auto"|"screen_left"|"screen_right", "restart": "open_play"|"goal_kick"|"throw_in"|"corner_kick", "line_shift_m": float }`. `line_shift_m` is an optional manual offside line nudge in metres along the attacking direction (positive = towards the opponents' goal, range ±3 m; the effective value is clamped to pitch bounds and echoed back in `options` and `law`). |
 | `POST` | `/api/sessions/{id}/calibrate` | Manual calibration. Body: `{ "keypoints": { "0": [x, y], ... }, "options": {...} }` or `{ "reset": true, "options": {...} }` |
 | `GET` | `/api/sessions/{id}/image` | The normalised JPEG used for the session |
 
 The analysis payload contains `calibration` (status, source, reprojection error, line score, active keypoints, projected markings), `detections` (players with boxes, team ids, pitch coordinates, roles and margins; ball), `law` (verdict, margin, Monte Carlo stats, governing line, checks, notes, warnings, plus `line_shift_m`, `line_shift_limits_m`, `line_shift_screen_sign` and `base_offside_line_x` for the manual line control), `lines` (pixel segments for overlays; the offside segment reflects any manual nudge) and `options`.
+
+**Sessions never expire.** Every uploaded photo is persisted under `data/sessions/` (image + pickled analysis state, including manual calibration changes) so the same review session can be reopened indefinitely, even after a server restart. The browser also remembers the last uploaded session and restores it on reload.
 
 ---
 
@@ -218,7 +223,8 @@ backend/
   engine/
     analyze.py              Law 11 orchestration, auto-pick, payload building
     calibrate.py            Homography fit, validation, painted-line check
-    detect.py               YOLO football players/ball, COCO fallback, PnLCalib hub
+    geometric_calib.py      Paint-line fallback (ellipse arcs + straight lines → homography)
+    detect.py               YOLO football players/ball, COCO fusion, dedupe, PnLCalib hub
     offside.py              Pure Law 11 functions
     pnlcalib.py             PnLCalib wrapper
     pitch.py                FIFA pitch geometry, landmarks, markings
@@ -237,6 +243,7 @@ models/                     Downloaded weights (not committed; see fetch script)
 scripts/
   fetch_models.py           Download YOLO + PnLCalib weights
   prepare_demos.py          Recompute demo sessions, summaries and thumbnails
+  train_aggressive.py       Aggressive augmentation + YOLO fine-tuning pipeline
 tests/                      Fast unit + API tests (pytest)
 docs/screenshots/           Screenshots used in this README
 ```
@@ -269,10 +276,31 @@ python -m pytest
 # rebuild demo cache after engine changes
 python scripts/prepare_demos.py
 
-# optional: use the YOLO pitch keypoint model instead of PnLCalib
+# auxiliary: use the YOLO pitch keypoint model instead of PnLCalib
 set OFFSIDE_PITCH_MODEL=yolo        # Windows cmd
 $env:OFFSIDE_PITCH_MODEL="yolo"    # PowerShell
 ```
+
+### Aggressive-data training
+
+`scripts/train_aggressive.py` builds aggressively augmented copies of the football
+player/pitch datasets (perspective warps, zoom/crops, mirroring with pitch-keypoint
+remapping, broadcast resolution loss, JPEG compression, motion blur, harsh lighting,
+noise, scoreboard/ad-board occlusions and random erasing) while transforming every box
+and 32-keypoint label analytically. It then fine-tunes a YOLO detector/pose model on
+CPU and saves the weights under `models/`:
+
+```bash
+# download the raw datasets (Hugging Face: martinjolif/football-player-detection,
+# martinjolif/football-pitch-detection) into data/training/raw/ then:
+python scripts/train_aggressive.py --task player --copies 1 --epochs 4 --imgsz 416
+python scripts/train_aggressive.py --task pitch --copies 1 --epochs 8 --imgsz 416 --freeze 10
+```
+
+The geometric calibration fallback in `backend/engine/geometric_calib.py` is the main
+guard for extreme sparse-marking views; the training pipeline provides domain-robust
+auxiliary weights (`models/yolo-football-player-detection-agg.pt`,
+`models/yolo-football-pitch-detection-agg.pt`) and a reproducible recipe.
 
 Environment variables: `OFFSIDE_HOST`, `OFFSIDE_PORT`, `OFFSIDE_PITCH_MODEL` (`pnlcalib` or `yolo`).
 
