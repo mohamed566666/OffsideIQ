@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 import logging
+import os
 import pickle
 import threading
 import time
@@ -27,7 +28,7 @@ logger = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data"
-UPLOAD_DIR = DATA_DIR / "uploads"
+UPLOAD_DIR = DATA_DIR / "sessions"
 DEMO_DIR = DATA_DIR / "demos"
 DEMO_CACHE_DIR = DATA_DIR / "demo_cache"
 DEMOS_MANIFEST = DATA_DIR / "demos.json"
@@ -35,7 +36,8 @@ DEMOS_MANIFEST = DATA_DIR / "demos.json"
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_DIMENSION = 1920
 MIN_SIDE = 240
-MAX_SESSIONS = 24
+# Sessions are persisted to disk forever; only the in-memory cache is bounded.
+MAX_SESSIONS = 64
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP", "BMP", "MPO"}
 
 
@@ -102,15 +104,46 @@ class ReviewService:
                 self.demo_manifest = []
 
     def _cleanup_uploads(self) -> None:
-        # User uploads are ephemeral (in-memory sessions only): clear leftovers from previous runs.
+        # Temporary files are gone; persisted sessions are kept indefinitely.
+        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
         try:
-            for f in UPLOAD_DIR.glob("*.jpg"):
+            for f in UPLOAD_DIR.glob("*.tmp"):
                 try:
                     f.unlink()
                 except OSError:
                     pass
         except Exception:
             pass
+
+    # ---- persistent sessions ----
+    def _session_pickle_path(self, session_id: str) -> Path:
+        return UPLOAD_DIR / f"{session_id}.pkl"
+
+    def _persist(self, session: SessionState) -> None:
+        """Write the expensive session state to disk so it survives forever."""
+        try:
+            UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+            target = self._session_pickle_path(session.id)
+            tmp = target.with_suffix(".pkl.tmp")
+            with open(tmp, "wb") as fh:
+                pickle.dump(session, fh, protocol=pickle.HIGHEST_PROTOCOL)
+            os.replace(tmp, target)
+        except Exception:
+            logger.exception("Could not persist session %s", session.id)
+
+    def _restore(self, session_id: str) -> SessionState | None:
+        path = self._session_pickle_path(session_id)
+        if not path.exists():
+            return None
+        try:
+            with open(path, "rb") as fh:
+                session: SessionState = pickle.load(fh)
+            if not Path(session.image_path).exists():
+                return None
+            return session
+        except Exception:
+            logger.exception("Could not restore session %s", session_id)
+            return None
 
     @property
     def hub(self) -> DetectorHub:
@@ -198,25 +231,25 @@ class ReviewService:
                 sid, time.time() - t0, session.auto_calib_source, session.auto_calibration.status.value,
                 len(session.detections),
             )
+            self._persist(session)
             self._remember(session)
             return analyze_session(session, frame, AnalyzeOptions())
 
     def _remember(self, session: SessionState) -> None:
         self._sessions[session.id] = session
         self._sessions.move_to_end(session.id)
+        # Evict only from memory; the session stays on disk and reloads on demand.
         while len(self._sessions) > MAX_SESSIONS:
-            old_id, old = self._sessions.popitem(last=False)
-            if old.image_path.startswith(str(UPLOAD_DIR)):
-                try:
-                    Path(old.image_path).unlink(missing_ok=True)
-                except OSError:
-                    pass
+            self._sessions.popitem(last=False)
 
     def get(self, session_id: str) -> SessionState:
         with self._lock:
             session = self._sessions.get(session_id)
             if session is None:
-                raise KeyError(session_id)
+                session = self._restore(session_id)
+                if session is None:
+                    raise KeyError(session_id)
+                self._sessions[session_id] = session
             self._sessions.move_to_end(session_id)
             return session
 
@@ -252,6 +285,9 @@ class ReviewService:
                 session.manual_keypoints = points
                 kps = keypoints_from_points(points)
                 session.manual_calibration = calibrate_single(frame, kps, check_lines=False, manual=True)
+            # Persist manual calibration changes with the session.
+            if str(session.image_path).startswith(str(UPLOAD_DIR)):
+                self._persist(session)
             opts = AnalyzeOptions.from_dict(body.get("options") or {})
             return analyze_session(session, frame, opts)
 

@@ -10,6 +10,8 @@ models/
 
 # Ephemeral / generated files
 data/uploads/
+data/sessions/
+data/training/
 out/
 server.log
 .pytest_cache/
