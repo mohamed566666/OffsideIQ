@@ -11,6 +11,7 @@ numpy>=1.26
 opencv-python>=4.9
 pillow>=10.0
 scikit-learn>=1.4
+scipy>=1.11
 shapely>=2.0
 matplotlib>=3.8
 PyYAML>=6.0

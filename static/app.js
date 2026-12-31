@@ -18,6 +18,22 @@
   const HALFWAY_COL = 'rgba(236,244,238,0.42)';
   const PITCH_W_M = 105;
   const PITCH_H_M = 68;
+  const SESSION_KEY = 'offsideiq.lastSession';
+
+  function saveSessionRef() {
+    if (!S.payload) return;
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify({
+        id: S.payload.id,
+        demo: S.payload.demo || null,
+        options: S.options,
+        title: S.payload.title || '',
+      }));
+    } catch (err) { /* storage unavailable */ }
+  }
+  function clearSessionRef() {
+    try { localStorage.removeItem(SESSION_KEY); } catch (err) { /* ignore */ }
+  }
 
   const svg = (path, size = 18, sw = 2) =>
     `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
@@ -61,7 +77,7 @@
     },
   };
 
-  const SOURCE_LABEL = { pnlcalib: 'PnLCalib', yolo: 'Fallback model', manual: 'Manual calibration', none: 'No calibration' };
+  const SOURCE_LABEL = { pnlcalib: 'PnLCalib', yolo: 'Fallback model', geometric: 'Paint-line geometry', agg_pitch: 'Aggressive model', manual: 'Manual calibration', none: 'No calibration' };
   const FLAG_LABEL = {
     few_points: 'fewer than four usable landmarks',
     near_collinear: 'landmarks are nearly collinear',
@@ -425,7 +441,35 @@
     const title = data.title || (data.demo ? data.demo : 'Photo review');
     $('#reviewTitle').textContent = title;
     document.title = `${title} · OffsideIQ`;
+    saveSessionRef();
     renderAll();
+  }
+
+  async function resumeLastSession() {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (err) { saved = null; }
+    if (!saved || !saved.id) return;
+    try {
+      const payload = await api(`/api/sessions/${encodeURIComponent(saved.id)}/analyze`, {
+        method: 'POST',
+        json: saved.options || {},
+      });
+      await enterWorkspace(payload);
+      showToast('Resumed your last review session.');
+    } catch (err) {
+      if (saved.demo) {
+        try {
+          const payload = await api(`/api/demos/${encodeURIComponent(saved.demo)}`, {
+            method: 'POST',
+            json: saved.options || {},
+          });
+          await enterWorkspace(payload);
+          showToast('Resumed your last review session.');
+          return;
+        } catch (err2) { /* fall through */ }
+      }
+      clearSessionRef();
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -2197,6 +2241,7 @@
         document.fonts.load('500 16px "Inter"'),
       ]);
     } catch (err) { /* ignore */ }
+    await resumeLastSession();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

@@ -7,6 +7,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Paint-line geometric calibration fallback: fits ellipses to the painted centre circle / penalty arcs and straight lines to touchlines and box edges, then refines the homography against the white paint. Recovers the perspective offside line on sparse wide views where learned keypoint models fail (e.g. only two arcs and a line visible).
+- Aggressive-data training pipeline (`scripts/train_aggressive.py`): perspective/zoom/crop warps, mirroring with 32-keypoint index remapping, broadcast resolution loss, JPEG compression, motion blur, lighting/noise and scoreboard/ad-board occlusions, with analytic box/keypoint label transforms and YOLO fine-tuning on CPU.
+- Detection fusion with the generic COCO person/ball detector when players are sparse or no goalkeeper is classified; duplicate partial boxes and white-paint line false positives are filtered out.
+- Sessions are now persisted forever under `data/sessions/` (image + session state, including manual calibration) and reloaded on demand after memory eviction or server restart; the browser restores the last uploaded session on reload.
+
+### Changed
+
+- Team/player detection pipeline made more robust for crowded penalty areas and close-up broadcast frames.
+- `requirements.txt` now lists `scipy` explicitly for the geometric paint-line optimiser.
+
 ## [1.0.0] - 2026-12-29
 
 ### Added
