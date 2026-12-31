@@ -4,19 +4,19 @@
 #   .venv\Scripts\python.exe -m pip install -r requirements.txt      (Windows)
 #   .venv/bin/python -m pip install -r requirements.txt              (macOS / Linux)
 
-fastapi>=0.110
-uvicorn>=0.29
-python-multipart>=0.0.9
-numpy>=1.26
-opencv-python>=4.9
-pillow>=10.0
-scikit-learn>=1.4
+fastapi>=0.169.1
+uvicorn>=0.58.0
+python-multipart>=0.0.37
+numpy>=2.5.5
+opencv-python>=5.1.0.95
+pillow>=13.0.0
+scikit-learn>=1.10.0
 scipy>=1.11
-shapely>=2.0
-matplotlib>=3.8
-PyYAML>=6.0
+shapely>=2.2.0
+matplotlib>=3.11.2
+PyYAML>=6.0.5
 torch>=2.2
 torchvision>=0.17
 ultralytics>=8.3
-httpx>=0.27
+httpx>=0.29.0
 pytest>=8.0
