@@ -118,6 +118,28 @@ def compute_auto_calibration(
             return kps, cal, "yolo"
     except Exception:
         pass
+    # Sparse-marking views (wide tactical cameras, close-ups with only arcs/lines
+    # visible): fit the camera directly to the painted pitch geometry.
+    try:
+        from .geometric_calib import calibrate_geometric
+
+        gcal = calibrate_geometric(frame)
+        if gcal is not None and gcal.status == CalibStatus.OK:
+            return gcal.keypoints, gcal, "geometric"
+    except Exception:
+        pass
+    # Last automatic attempt: aggressively augmented nano pitch model (optional weights
+    # produced by scripts/train_aggressive.py).
+    try:
+        agg = hub.pitch_keypoints_agg
+        if agg is not None:
+            kps = agg.detect(frame)
+            cal = calibrate_single(frame, kps, check_lines=True)
+            attempts.append((kps, cal, "agg_pitch"))
+            if cal.status == CalibStatus.OK and np.isfinite(cal.line_score) and cal.line_score <= 5.0:
+                return kps, cal, "agg_pitch"
+    except Exception:
+        pass
     if not attempts:
         empty = Keypoints(xy=np.zeros((32, 2)), conf=np.zeros(32))
         return empty, calibrate_single(frame, empty, check_lines=True), "none"
@@ -175,10 +197,13 @@ def _valid_xy(pitch_xy: np.ndarray) -> np.ndarray:
         )
 
 
-def _refresh_team_ids(session: SessionState, pitch_xy: np.ndarray) -> np.ndarray:
+def _refresh_team_ids(
+    session: SessionState, pitch_xy: np.ndarray, classes: np.ndarray | None = None
+) -> np.ndarray:
     ids = session.base_team_ids.copy()
     det = session.detections
-    classes = np.asarray(det.classes)
+    if classes is None:
+        classes = np.asarray(det.classes)
     valid = _valid_xy(pitch_xy)
     is_player = classes == "player"
     is_gk = classes == "goalkeeper"
@@ -518,10 +543,10 @@ def analyze_session(
     calib_ok = calib.status == CalibStatus.OK and calib.H_p2i is not None and calib.H_i2p is not None
     pitch_xy = _pitch_xy(det, calib) if calib.H_i2p is not None else np.full((len(det), 2), np.nan)
     valid = _valid_xy(pitch_xy)
+    team_ids = _refresh_team_ids(session, pitch_xy)
     classes = np.asarray(det.classes)
     is_player = classes == "player"
     is_gk = classes == "goalkeeper"
-    team_ids = _refresh_team_ids(session, pitch_xy)
 
     ball_idx, ball_skipped = _pick_ball(classes, det.confidences, pitch_xy)
     if ball_idx is None and not calib_ok:
@@ -692,6 +717,10 @@ def analyze_session(
         notes.append("Camera calibration used the fallback pitch-landmark model (PnLCalib unavailable or did not solve this view).")
     if calib_ok and calib_source == "pnlcalib":
         notes.append("Camera calibration used PnLCalib (keypoint + line heatmaps).")
+    if calib_ok and calib_source == "geometric":
+        notes.append("Camera calibration was fitted directly to the painted pitch arcs and lines (geometric fallback).")
+    if calib_ok and calib_source == "agg_pitch":
+        notes.append("Camera calibration used the aggressively augmented pitch-landmark model.")
     if session.extra.get("fallback_detector"):
         notes.append("The football detector saw no players, so a generic YOLO11 person detector was used for this photo.")
 
